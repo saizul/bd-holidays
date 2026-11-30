@@ -131,6 +131,44 @@ describe('CLI', () => {
     assert.equal(run(['check', '2028-01-02', '--unknown-year', 'sometimes']).code, 2);
   });
 
+  test('unknown options are usage errors instead of being ignored', () => {
+    const typo = run(['list', '2026', '--mont', '3']);
+    assert.equal(typo.code, 2);
+    assert.match(typo.stderr, /Unknown option --mont \(did you mean --month\?\)/);
+    assert.equal(typo.stdout, '');
+
+    // A mistyped boolean flag used to swallow the next argument as its value.
+    const swallowed = run(['list', '--no-tentativ', '2027']);
+    assert.equal(swallowed.code, 2);
+    assert.match(swallowed.stderr, /did you mean --no-tentative\?/);
+
+    assert.match(run(['list', '--frobnicate']).stderr, /^Unknown option --frobnicate\n$/);
+    assert.match(run(['list', '--month=3', '--colour=red']).stderr, /Unknown option --colour/);
+    assert.equal(run(['list', '-x']).code, 2);
+    assert.match(run(['list', '-x']).stderr, /Unknown option -x/);
+    assert.equal(run(['list', '--bom=false', '--format', 'csv']).code, 2);
+    assert.match(run(['list', '--all=yes']).stderr, /--all does not take a value/);
+  });
+
+  test('negative numbers are still positional arguments', () => {
+    const r = run(['add', '2026-12-14', '-3']);
+    assert.equal(r.code, 0);
+    assert.equal(r.stdout, '2026-12-09\n');
+  });
+
+  test('every documented option is accepted', () => {
+    const r = run([
+      'list', '2026', '--all', '--type', 'general', '--religion', 'hindu', '--region', 'Rangamati',
+      '--no-tentative', '--month', '4', '--lang', 'bn', '--format', 'csv', '--bom', '--out', 'x.csv',
+    ]);
+    assert.equal(r.code, 0, r.stderr);
+    const c = run([
+      'breaks', '2026', '--weekend', 'fri', '--extra', '2026-01-04', '--working', '2026-01-03',
+      '--unknown-year', 'throw', '--min-days', '2', '--max-leave', '1',
+    ]);
+    assert.equal(c.code, 0, c.stderr);
+  });
+
   test('parseArgs', () => {
     const a = parseArgs(['list', '2026', '--all', '--type=general', '--region', 'Bandarban']);
     assert.deepEqual(a.positional, ['list', '2026']);

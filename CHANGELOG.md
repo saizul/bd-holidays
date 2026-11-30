@@ -18,6 +18,14 @@ All notable changes to this project are documented here. The format follows
 - Contributor community files: `CODE_OF_CONDUCT.md`, issue templates and a pull request
   template.
 
+### Fixed
+
+- The CLI rejected nothing it did not recognise: a mistyped option such as `--mont 3` was
+  silently ignored, and a mistyped flag such as `--no-tentativ 2027` swallowed the next
+  argument, so the command ran with the wrong year. Unknown options are now usage errors
+  (exit code 2) with a "did you mean" hint, and boolean flags given a value (`--bom=false`)
+  are rejected. Negative numbers such as `add 2026-12-14 -3` still work.
+
 ## [0.1.0] - 2026-11-15
 
 ### Added

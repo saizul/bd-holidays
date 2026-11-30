@@ -271,7 +271,8 @@ bd-holidays breaks 2026 --max-leave 1     # long weekends, and where one day of 
 bd-holidays sources
 ```
 
-Exit codes: `0` success, `1` runtime error (for example a year without data), `2` usage error,
+Exit codes: `0` success, `1` runtime error (for example a year without data), `2` usage error
+(including an unknown or mistyped option, which is reported with the closest valid option),
 `3` from `check` when the date is not a business day.
 
 ## Configuration

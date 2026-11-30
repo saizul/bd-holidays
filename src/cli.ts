@@ -71,6 +71,47 @@ interface ParsedArgs {
 }
 
 const BOOLEAN_FLAGS = new Set(['all', 'no-tentative', 'bom', 'help', 'version']);
+const VALUE_FLAGS = new Set([
+  'type',
+  'religion',
+  'region',
+  'weekend',
+  'extra',
+  'working',
+  'unknown-year',
+  'min-days',
+  'max-leave',
+  'month',
+  'lang',
+  'format',
+  'out',
+]);
+
+/** Closest known option to a mistyped one, when it is at most two edits away. */
+function suggestFlag(name: string): string | undefined {
+  let best: string | undefined;
+  let bestDistance = 3;
+  for (const known of [...BOOLEAN_FLAGS, ...VALUE_FLAGS]) {
+    const d = editDistance(name, known);
+    if (d < bestDistance) {
+      best = known;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
 
 export function parseArgs(argv: readonly string[]): ParsedArgs {
   const positional: string[] = [];
@@ -82,7 +123,14 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     else if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       const name = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
-      if (eq !== -1) flags.set(name, arg.slice(eq + 1));
+      if (!BOOLEAN_FLAGS.has(name) && !VALUE_FLAGS.has(name)) {
+        const hint = suggestFlag(name);
+        throw new UsageError(`Unknown option --${name}${hint ? ` (did you mean --${hint}?)` : ''}`);
+      }
+      if (eq !== -1) {
+        if (BOOLEAN_FLAGS.has(name)) throw new UsageError(`--${name} does not take a value`);
+        flags.set(name, arg.slice(eq + 1));
+      }
       else if (BOOLEAN_FLAGS.has(name)) flags.set(name, true);
       else {
         const value = argv[i + 1];
@@ -90,6 +138,8 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         flags.set(name, value);
         i++;
       }
+    } else if (arg.startsWith('-') && arg.length > 1 && !/^-\d/.test(arg)) {
+      throw new UsageError(`Unknown option ${arg}`);
     } else positional.push(arg);
   }
   return { positional, flags };
